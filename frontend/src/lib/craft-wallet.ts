@@ -6,6 +6,51 @@ export type CraftWalletBalance = {
   underReview: boolean;
 };
 
+export type WalletTopup = {
+  id: string;
+  provider: "stripe" | "paypal";
+  amountCents: number;
+  checkoutUrl: string | null;
+  createdAt?: string | null;
+  paidAt: string | null;
+  closedAt?: string | null;
+  expiresAt: string;
+  refundedCents: number;
+  presentmentCurrency?: string | null;
+  presentmentAmount?: string | null;
+};
+
+export type WalletEntry = {
+  id: string;
+  kind: string;
+  caller: string;
+  reference: string | null;
+  deltaUsdUnits: string;
+  postedAt: string;
+};
+
+export const walletBillingPath = "/v1/billing/craft-wallet";
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+export const formatWalletCents = (cents: number) => usd.format(cents / 100);
+
+export function walletPaymentAmount({ presentmentCurrency, presentmentAmount }: WalletTopup) {
+  if (!presentmentCurrency || !presentmentAmount || !/^\d+$/.test(presentmentAmount)) return;
+  const minor = Number(presentmentAmount);
+  if (!Number.isSafeInteger(minor) || !/^[a-z]{3}$/i.test(presentmentCurrency)) return;
+  const format = new Intl.NumberFormat("en-US", {
+    style: "currency", currency: presentmentCurrency, currencyDisplay: "code",
+  });
+  return format.format(minor / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2));
+}
+
+export function walletTopupStatus(topup: WalletTopup) {
+  if (topup.refundedCents >= topup.amountCents) return "Refunded";
+  if (topup.refundedCents > 0) return "Partially refunded";
+  if (topup.paidAt) return "Confirmed";
+  if (topup.closedAt) return "Closed";
+  return "Payment pending";
+}
+
 const unitsPerDollar = 10n ** 24n;
 const wholeDollars = new Intl.NumberFormat("en-US");
 

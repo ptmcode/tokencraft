@@ -4352,6 +4352,69 @@
         ]
       }
     },
+    "/v1/billing/craft-wallet/history": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "Fetch records older than the prior page's next cursor.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100. Defaults to 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posted activity for the linked Craft account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletHistory"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/v1/billing/craft-wallet/options": {
       "get": {
         "tags": [
@@ -4398,6 +4461,67 @@
       }
     },
     "/v1/billing/craft-wallet/topups": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "operationId": "list_topups",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "Fetch records older than the prior page's next cursor.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100. Defaults to 25.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TokenCraft top-up receipts for the linked Craft account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTopups"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "billing"
@@ -42918,6 +43042,13 @@
               "null"
             ]
           },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "currency": {
             "type": "string"
           },
@@ -44793,6 +44924,82 @@
           },
           "underReview": {
             "type": "boolean"
+          }
+        }
+      },
+      "WalletEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "caller",
+          "deltaUsdUnits",
+          "postedAt"
+        ],
+        "properties": {
+          "caller": {
+            "type": "string"
+          },
+          "deltaUsdUnits": {
+            "type": "string",
+            "description": "Signed integer string in units of 10^-24 USD."
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Request ID for TokenCraft job entries."
+          }
+        }
+      },
+      "WalletHistory": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletEntry"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "WalletTopups": {
+        "type": "object",
+        "required": [
+          "topups"
+        ],
+        "properties": {
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "topups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopupReceipt"
+            }
           }
         }
       },

@@ -268,7 +268,15 @@ Migrations 0206 and 0207 belong to the Craft Wallet rehearsal lineage. When qual
 
 Verify the sandbox with one top-up, one successful fixed-price job, and one cancelled or declined job. Check the exact debit on success, the released reservation on cancellation, and the absence of a provider send on a declined reservation. Check that retrying an interrupted checkout for the same amount and payment method recovers the original intent. Use fresh sandbox funding. Resolve the treatment of any existing TokenCraft credits and pending refunds before moving an existing customer cohort.
 
-The hosted Cloudflare profile currently uses the existing TokenCraft billing configuration. A live Craft Wallet rollout requires a production wallet release and the [merchant and operations launch gates](https://github.com/storytold/craft-service-infrastructure/blob/codex/craft-wallet-usd/docs/architecture/craft-wallet.md#launch-gates).
+### Enable Craft Wallet test checkout on the production console
+
+Deploy Craft Wallet on the existing production platform with a dedicated wallet database and its sandbox Stripe settings. Keep the application API behind a Cloudflare Access service policy and expose only the signed Stripe callback on the payment webhook listener. Use the Cannon Lawncare Stripe sandbox for the payment rehearsal. Set the Craft Wallet `tokencraft` app profile to the exact TokenCraft console origin and grant `read`, `history`, and `funding` scopes. Bingo must recognize the linked user's issuer, subject, and local TokenCraft user ID.
+
+After applying the TokenCraft migrations and grants, set the GitHub repository variable `TOKENCRAFT_CRAFT_WALLET_ORIGIN` to the Access-protected HTTPS app API origin. Optionally set `TOKENCRAFT_CRAFT_WALLET_ACCOUNT_ORIGIN` to the shared account window's HTTPS origin. Provision `TOKENCRAFT_CRAFT_WALLET_KEY`, `TOKENCRAFT_CRAFT_WALLET_ACCESS_CLIENT_ID`, and `TOKENCRAFT_CRAFT_WALLET_ACCESS_CLIENT_SECRET` as encrypted Worker bindings. Release the verified gateway image through **Cloudflare production** with direct Stripe checkout set to **off**. Production authentication, database TLS, and ordinary inference settings still apply.
+
+Test with an active TokenCraft staff account and its personal default project. In Billing, verify the balance, start one sandbox top-up, and confirm the paid receipt and its ledger entry. Issue a partial test refund through Stripe and check that the receipt and wallet activity update after signed webhook reconciliation. Test that a non-staff session, a different personal account, and a retired identity link cannot reach the receipts. Hosted sandbox balances cannot pay for managed inference. Run the fixed-price hold, capture, and release checks with the loopback fixture described above.
+
+To pause new checkout, pause top-ups at Craft Wallet and keep the credential and wallet worker available for previously issued receipts and callbacks. Live payments require the [merchant and operations launch gates](https://github.com/storytold/craft-service-infrastructure/blob/codex/craft-wallet-usd/docs/architecture/craft-wallet.md#launch-gates).
 
 ### Start one cell and scale by tier
 

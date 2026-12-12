@@ -333,6 +333,8 @@ pub(crate) use process::ProcessRole;
         commerce::status,
         commerce::refund,
         craft_wallet::balance,
+        craft_wallet::history,
+        craft_wallet::list_topups,
         craft_wallet::funding_options,
         craft_wallet::start,
         craft_wallet::status,
@@ -529,9 +531,11 @@ pub(crate) fn startup_config(
     } else {
         None
     };
-    let craft_wallet = craft_wallet::Settings::load(console_origin, environment.is_dev())?;
+    let craft_wallet = craft_wallet::Settings::load(console_origin, environment)?;
     anyhow::ensure!(craft_wallet.is_none() || checkout_processors.is_empty(),
         "use either Craft Wallet or TokenCraft checkout in a sandbox instance");
+    anyhow::ensure!(!hosted || craft_wallet.is_none() || !commerce.managed_credits(),
+        "hosted Craft Wallet test funds cannot pay for managed inference");
     let commerce = commerce.with_checkout(checkout.is_some()).with_craft_wallet(craft_wallet.is_some());
     let mut providers = providers::ProviderRuntime::load(&catalog, session_secret, commerce.managed_credits())?;
     if let Some(runtime) = providers.as_mut() {
