@@ -38,7 +38,6 @@ export function CraftWalletBilling({ account }: { account: string }) {
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const pending = useRef<AbortController | undefined>(undefined);
-  const intents = useRef(new Map<string, string>());
 
   useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
@@ -78,17 +77,17 @@ export function CraftWalletBilling({ account }: { account: string }) {
     pending.current = controller;
     setBusy(true);
     setError(undefined);
-    const intent = provider + ":" + amount;
-    const key = intents.current.get(intent) ?? crypto.randomUUID();
-    intents.current.set(intent, key);
     try {
+      const intent = ["tokencraft.craft-wallet.topup", account, provider, amount].join(":");
+      const key = sessionStorage.getItem(intent) ?? crypto.randomUUID();
+      sessionStorage.setItem(intent, key);
       const topup = await gatewayRequest<Topup>(withProject(path + "/topups", undefined, account), {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json", "Idempotency-Key": key },
         body: JSON.stringify({ amount_cents: amount, provider }),
       });
       if (controller.signal.aborted) return;
-      intents.current.delete(intent);
+      sessionStorage.removeItem(intent);
       if (topup.checkoutUrl) window.location.assign(topup.checkoutUrl);
       else setRefresh(value => value + 1);
     } catch (cause) {
@@ -127,7 +126,7 @@ export function CraftWalletBilling({ account }: { account: string }) {
         </label>}
       </>}
       <div className="flex flex-wrap gap-2">
-        {options?.packs.map((amount) => <Button key={amount} type="button" variant="outline"
+        {provider && options?.packs.map((amount) => <Button key={amount} type="button" variant="outline"
           disabled={busy || !balance || balance.underReview} onClick={() => void fund(amount)}>
           Add {usd.format(amount / 100)}
         </Button>)}

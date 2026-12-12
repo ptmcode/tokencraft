@@ -260,6 +260,16 @@ Apply migration 204 and the runtime grants. Register `tokencraft` as a Storage C
 
 Open **Requests → Library → Input assets** in a project as an administrator or developer with a linked ArtCraft ID. **Import from Storage Craft** lets the user approve a selection of supported files totaling up to 16 MiB. Imports become private input assets in the selected project and client scope with the normal one-hour expiry. Check that a different ArtCraft ID, a revoked project role, and retrying a consumed callback cannot import a file.
 
+### Rehearse TokenCraft billing with Craft Wallet
+
+Use an isolated TokenCraft cell with a disposable database, a synthetic Bingo-linked personal account, a loopback provider fixture, and sandbox payment credentials held by Craft Wallet. Register the `tokencraft` wallet app with the exact console origin. Give the sandbox API and worker the same `TOKENCRAFT_CRAFT_WALLET_ORIGIN` and `TOKENCRAFT_CRAFT_WALLET_KEY` through the secret store. Follow the [sandbox configuration](commerce.md#craft-wallet-sandbox) to enable checkout and fixed-price spending.
+
+Migrations 0206 and 0207 belong to the Craft Wallet rehearsal lineage. When qualifying a release that also includes Storage Craft managed files, apply those wallet migrations before the managed storage migration. Migration 0207 requires gateway and worker schema 207, so stop older processes before upgrading a rehearsal database. Apply the migrations and runtime grants, then start the matching API and worker builds. To return to an earlier build, use its compatible database snapshot and reconcile any wallet operations accepted since that snapshot before reopening admissions.
+
+Verify the sandbox with one top-up, one successful fixed-price job, and one cancelled or declined job. Check the exact debit on success, the released reservation on cancellation, and the absence of a provider send on a declined reservation. Check that retrying an interrupted checkout for the same amount and payment method recovers the original intent. Use fresh sandbox funding. Resolve the treatment of any existing TokenCraft credits and pending refunds before moving an existing customer cohort.
+
+The hosted Cloudflare profile currently uses the existing TokenCraft billing configuration. A live Craft Wallet rollout requires a production wallet release and the [merchant and operations launch gates](https://github.com/storytold/craft-service-infrastructure/blob/codex/craft-wallet-usd/docs/architecture/craft-wallet.md#launch-gates).
+
 ### Start one cell and scale by tier
 
 Start in one region with one API replica, one continuously running worker, one dedicated PlanetScale PostgreSQL 17 writer, and a private Standard R2 artifact bucket. Use the same immutable gateway image for the API and worker. PlanetScale Postgres keeps the existing SQLx queries, migration ledger, job leases, and idempotency state. Start with the direct writer over hostname-verified TLS. Leave runtime pooling changes until they pass transaction, reconnect, and lease tests. Keep the migration owner on the direct endpoint to preserve session-scoped migration locks. [PlanetScale connection pooling](https://planetscale.com/blog/scaling-postgres-connections-with-pgbouncer) · [Hyperdrive connection pooling](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/)

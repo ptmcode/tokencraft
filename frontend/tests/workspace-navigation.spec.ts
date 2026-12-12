@@ -245,7 +245,7 @@ test("the compact billing workspace keeps checkout and charge receipt links scop
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test("Craft Wallet keeps cents and every significant digit on a narrow billing screen", async ({ page }) => {
+test("Craft Wallet preserves exact balances and recovers checkout after reload", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await mockWorkspace(page);
   await page.route("**/v1/commerce", route => route.fulfill({ json: {
@@ -254,9 +254,15 @@ test("Craft Wallet keeps cents and every significant digit on a narrow billing s
   await page.route("**/v1/billing/craft-wallet/options?*", route => route.fulfill({ json: {
     packs: [1000, 2500, 5000], providers: [{ id: "stripe", label: "Card" }, { id: "paypal", label: "PayPal" }],
   } }));
-  let provider = "";
+  const topups: { provider: string; key: string | undefined }[] = [];
   await page.route("**/v1/billing/craft-wallet/topups?*", route => {
-    provider = route.request().postDataJSON().provider;
+    const request = route.request();
+    topups.push({ provider: request.postDataJSON().provider, key: request.headers()["idempotency-key"] });
+    if (topups.length === 1) {
+      return route.fulfill({ status: 503, json: { error: {
+        code: "service_unavailable", message: "Craft Wallet is temporarily unavailable.",
+      } } });
+    }
     return route.fulfill({ json: { checkoutUrl: null } });
   });
   let balance = "";
@@ -279,7 +285,21 @@ test("Craft Wallet keeps cents and every significant digit on a narrow billing s
   await page.getByRole("combobox", { name: "Payment method" }).click();
   await page.getByRole("option", { name: "PayPal" }).click();
   await page.getByRole("button", { name: /^Add/ }).first().click();
-  await expect.poll(() => provider).toBe("paypal");
+  await expect(page.getByRole("alert")).toHaveText("Craft Wallet is temporarily unavailable.");
+  await page.reload();
+  await page.getByRole("combobox", { name: "Payment method" }).click();
+  await page.getByRole("option", { name: "PayPal" }).click();
+  await page.getByRole("button", { name: /^Add/ }).first().click();
+  await expect.poll(() => topups).toHaveLength(2);
+  expect(topups[0]).toEqual({ provider: "paypal", key: expect.any(String) });
+  expect(topups[1]).toEqual(topups[0]);
+
+  await page.route("**/v1/billing/craft-wallet/options?*", route => route.fulfill({ json: {
+    packs: [1000, 2500, 5000], providers: [],
+  } }));
+  await page.reload();
+  await expect(page.getByText("Top-ups are unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Add/ })).toHaveCount(0);
 });
 
 test("trace subscriptions recover a pending creation and display automatic deliveries", async ({ page }) => {
